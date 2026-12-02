@@ -1,0 +1,17 @@
+{
+  "name": "minelink-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MineLink Playwright worker: the agent's hands on Discord web, on the operator's own PC.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "setup": "npx playwright install chromium",
+    "start": "node server.js",
+    "selftest": "node selftest.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}

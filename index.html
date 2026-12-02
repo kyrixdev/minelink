@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MineLink Console</title>
+  <link rel="stylesheet" href="styles.css?v=feat2" />
+</head>
+<body>
+  <header class="top">
+    <div class="top-main">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"></span>
+        <div class="brand-txt"><b>MineLink</b><span class="sub">outreach console</span></div>
+        <span class="lane" id="laneBadge"></span>
+      </div>
+      <div class="state" id="stateBar" aria-live="polite"></div>
+      <div class="actions">
+        <div class="seg mode" role="radiogroup" aria-label="Send mode">
+          <button type="button" data-mode="review" title="Every draft stops for your approval">Review</button>
+          <button type="button" data-mode="auto" title="Drafts that pass every knowledge-base check are sent without a click">Auto</button>
+        </div>
+        <button class="ghost icon-btn" id="statsBtn" title="Stats: what gets replies" aria-label="Stats">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 20V10h3v10H4Zm6.5 0V4h3v16h-3ZM17 20v-7h3v7h-3Z"/></svg>
+          <span>Stats</span>
+        </button>
+        <button class="ghost icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.3 7.3 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.3 7.3 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg>
+          <span>Settings</span>
+        </button>
+        <button class="run" id="runBtn">Start</button>
+      </div>
+    </div>
+    <div class="top-sub">
+      <div class="eng" id="engineChips"></div>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="slots" id="slots"></div>
+      <div class="meter" id="meter" title="Sends in the last rolling 60 minutes"></div>
+      <div class="next" id="nextUp" aria-live="polite" hidden><span class="txt"></span><span class="bar"><i></i></span></div>
+      <div class="spacer"></div>
+      <label class="switch" title="Compresses the clock (an hour becomes about a minute) so the pacing can be watched in the simulator. Never use it with the real worker.">
+        <input type="checkbox" id="fastDemo" /><span>Fast demo clock</span>
+      </label>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="panel queue">
+      <div class="panel-head"><h2>Server board</h2><span class="count" id="queueCount"></span></div>
+      <details class="adder" id="adder">
+        <summary><span class="plus" aria-hidden="true">+</span> Add servers</summary>
+        <form id="addForm" class="add">
+          <textarea id="addInput" rows="3" placeholder="One per line:&#10;https://discord.gg/code | notes&#10;Server Name You Joined | notes"></textarea>
+          <button type="submit" class="secondary">Add to board</button>
+        </form>
+      </details>
+      <div id="addMsg" class="add-msg"></div>
+      <div class="chips" id="boardChips"></div>
+      <ul id="queueList" class="queue-list"></ul>
+      <details class="history">
+        <summary>Dedup history <span id="historyCount"></span></summary>
+        <p class="hint">Servers here are never retried until you clear them.</p>
+        <ul id="historyList"></ul>
+      </details>
+    </section>
+
+    <section class="panel stage">
+      <div class="panel-head">
+        <h2 id="stageTitle">Discord <span class="tag">simulated</span></h2>
+        <span class="hint" id="screenHint"></span>
+      </div>
+      <div class="viewer">
+        <div class="viewer-bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="addr" id="viewerAddr">simulator</span>
+          <span class="rec" id="viewerRec" hidden>agent at work</span>
+        </div>
+        <div class="screen-wrap">
+          <canvas id="screen" width="1100" height="640"></canvas>
+          <canvas id="overlay" width="1100" height="640"></canvas>
+        </div>
+      </div>
+      <div class="thought" id="thought"></div>
+    </section>
+
+    <section class="panel side">
+      <div id="approval" class="approval"></div>
+      <div class="panel-head">
+        <h2>Run log <span class="count" id="logCount"></span></h2>
+        <div class="row-actions">
+          <button class="ghost small" id="exportBtn">Export CSV</button>
+          <button class="ghost small" id="clearLogBtn">Clear</button>
+        </div>
+      </div>
+      <ol id="log" class="log"></ol>
+    </section>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog" id="settingsForm">
+      <div class="dlg-head"><h2>Settings</h2><button class="ghost small" value="cancel" formnovalidate>Close</button></div>
+
+      <fieldset>
+        <legend>Hands</legend>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="driver" value="sim" /> Simulator</label>
+          <label><input type="radio" name="driver" value="remote" /> Playwright worker (real Discord)</label>
+        </div>
+        <div data-driver="remote">
+          <label>Worker URL <input name="workerUrl" placeholder="http://127.0.0.1:5174" /></label>
+          <label>Worker token <input type="password" name="workerToken" autocomplete="off" placeholder="Printed by npm start in minelink/worker" /></label>
+          <div class="pair"><button type="button" class="secondary small" id="testWorker">Test connection</button><span class="hint" id="workerStatus"></span></div>
+          <p class="hint">Start it with <code>cd minelink/worker</code> then <code>npm start</code>. Log into Discord yourself in the window it opens. The real worker needs Gemini or a local model; the scripted brain only knows the simulator.</p>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Brain</legend>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="provider" value="gemini" /> Gemini</label>
+          <label><input type="radio" name="provider" value="local" /> Local model</label>
+          <label><input type="radio" name="provider" value="cloud" /> OpenRouter / Groq</label>
+          <label><input type="radio" name="provider" value="scripted" /> Scripted demo</label>
+        </div>
+        <label>Click coordinates the model uses
+          <select name="coordMode"><option value="norm1000">0–1000 grid (Gemini, Gemma and most vision models)</option><option value="pixels">Screenshot pixels</option></select>
+        </label>
+        <div data-for="gemini">
+          <label>Gemini API key <input type="password" name="geminiKey" autocomplete="off" placeholder="Paste your key. Empty = scripted demo brain." /></label>
+          <label>Model id <input name="geminiModel" list="geminiList" placeholder="gemini-3.8-flash" /></label>
+          <label>Backup models, tried in order when the main one is busy (one per line) <textarea name="geminiFallbacks" rows="2" placeholder="gemini-3.7-flash&#10;gemini-3.5-flash"></textarea></label>
+          <div class="pair"><button type="button" class="secondary small" data-list="gemini">List models for this key</button><span class="hint" data-list-out="gemini"></span></div>
+          <datalist id="geminiList"></datalist>
+          <p class="hint">The key is kept in this browser's localStorage and sent only to generativelanguage.googleapis.com.</p>
+        </div>
+        <div data-for="cloud">
+          <label>Service
+            <select name="cloudPreset"><option value="openrouter">OpenRouter (openrouter.ai)</option><option value="groq">Groq (groq.com)</option><option value="custom">Other OpenAI-compatible API</option></select>
+          </label>
+          <label data-preset="custom">Base URL <input name="cloudBaseUrl" placeholder="https://api.example.com/v1" /></label>
+          <label>API key <input type="password" name="cloudKey" autocomplete="off" /></label>
+          <label>Model id <input name="cloudModel" list="cloudList" placeholder="Pick one with the button below" /></label>
+          <label>Backup models, tried in order when the main one is busy (one per line) <textarea name="cloudFallbacks" rows="2"></textarea></label>
+          <div class="pair"><button type="button" class="secondary small" data-list="cloud">List models</button><span class="hint" data-list-out="cloud"></span></div>
+          <datalist id="cloudList"></datalist>
+          <p class="hint">The model must accept images. On OpenRouter the list shows only free models that take images. Groq's list shows every model on your key; pick one marked as vision. Free tiers have daily limits. The key is kept in this browser's localStorage and sent only to that service.</p>
+        </div>
+        <div data-for="local">
+          <label>API style
+            <select name="localApi"><option value="ollama">Ollama (/api/chat)</option><option value="openai">OpenAI-compatible (LM Studio, llama.cpp)</option></select>
+          </label>
+          <label>Base URL <input name="localBaseUrl" placeholder="http://127.0.0.1:11434" /></label>
+          <label>Vision model name <input name="localModel" placeholder="qwen2.5vl:7b" /></label>
+          <p class="hint">The model must accept images. If Ollama is blocked by CORS, start it with <code>OLLAMA_ORIGINS=http://localhost:5173</code>.</p>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Knowledge base</legend>
+        <div class="cols three">
+          <label>Your name <input name="kbName" /></label>
+          <label>Project <input name="kbProject" /></label>
+          <label>One line about it <input name="kbOneLine" /></label>
+        </div>
+        <label>Offer (the draft must stay inside this) <textarea name="kbOffer" rows="3"></textarea></label>
+        <div class="cols">
+          <label>Voice <input name="kbVoice" /></label>
+          <label>Max length (characters) <input type="number" name="kbMaxLen" min="100" max="2000" /></label>
+        </div>
+        <div class="cols">
+          <label>Must mention (one per line, 1–3) <textarea name="kbMust" rows="3"></textarea></label>
+          <label>Never say (one per line) <textarea name="kbNever" rows="3"></textarea></label>
+        </div>
+        <div class="cols">
+          <label>When partnerships go through tickets
+            <select name="kbPolicy"><option value="ticket">Open the ticket and draft inside it</option><option value="skip">Skip that server</option></select>
+          </label>
+          <label>Allowed languages (codes, comma separated) <input name="kbLangs" placeholder="en" /></label>
+        </div>
+        <label>Your server's invite link (used to spot your ad in partner lists; shared only when they ask) <input name="kbInvite" placeholder="https://discord.gg/yourcode" /></label>
+        <label>Style example ({name}, {project}, {one_line}, {server_name}, {channel_or_theme}) <textarea name="template" rows="3"></textarea></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Auto mode</legend>
+        <label class="inline"><input type="checkbox" name="skipHolds" /> Keep going after a held draft (default: pause on the first failed check)</label>
+        <p class="hint">Auto sends only drafts that pass every check: length, must-mention, never-say, one message, channel allows it, no invented numbers / partnerships / promises, not contacted before, not a repeat, allowed language. Anything else is held for you. A draft nearly identical to a recent send gets a warning (it is not held).</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Smarter runs</legend>
+        <label class="inline"><input type="checkbox" name="autopilot" /> Autopilot for routine steps: open the invite, accept it, read the rules, scroll the channel list (no model call, fewer rate limits)</label>
+        <label class="inline"><input type="checkbox" name="draftStep" /> Separate drafting step: rewrite the message from the channel's rules, topic and recent messages</label>
+        <label class="inline"><input type="checkbox" name="replyChecks" /> Check for replies after each send</label>
+        <div class="cols">
+          <label>First reply check after (hours) <input type="number" name="reply1" min="0.05" step="any" /></label>
+          <label>Last reply check after (hours) <input type="number" name="reply2" min="0.05" step="any" /></label>
+        </div>
+        <p class="hint">A reply check opens that channel once (it counts as a channel open in the pacing). Replies from bots are ignored.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Outreach extras</legend>
+        <label class="inline"><input type="checkbox" name="dmFallback" /> No contact channel: propose ONE direct message to the owner (crown) or a staff member</label>
+        <div class="cols">
+          <label>Direct messages per 24 hours (1 during warmup) <input type="number" name="dmPerDay" min="0" max="10" step="1" /></label>
+          <span></span>
+        </div>
+        <p class="hint">A DM is only proposed when the server has no partnership, contact or ticket channel and its rules don't forbid DMs. It always waits for your approval, even in Auto mode, and never sends a friend request.</p>
+        <label class="inline"><input type="checkbox" name="replyAssist" /> Reply assistant: when someone answers, draft our reply for you to approve</label>
+        <label class="inline"><input type="checkbox" name="adChecks" /> After a deal is agreed, check their partners channel for our ad</label>
+        <div class="cols">
+          <label>Check the ad every (days) <input type="number" name="adCheckDays" min="0.5" max="30" step="any" /></label>
+          <span></span>
+        </div>
+        <label class="inline"><input type="checkbox" name="fitScore" /> Score invites from their preview before joining (best servers first, expired invites dropped without a join)</label>
+        <div class="cols">
+          <label>Skip servers scoring below (0 = never skip) <input type="number" name="minFit" min="0" max="100" step="1" /></label>
+          <span></span>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Schedule</legend>
+        <label class="inline"><input type="checkbox" name="hoursOn" /> Working hours: start no new work outside these times</label>
+        <div class="cols">
+          <label>From <input type="time" name="hoursStart" /></label>
+          <label>Until <input type="time" name="hoursEnd" /></label>
+        </div>
+        <label class="inline"><input type="checkbox" name="summaryOn" /> Daily summary notification</label>
+        <div class="cols">
+          <label>At <input type="time" name="summaryAt" /></label>
+          <span></span>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Alerts</legend>
+        <label class="inline"><input type="checkbox" name="alertNotify" /> Desktop notification when a draft is waiting or held, the run stops on a problem, or someone replies</label>
+        <label class="inline"><input type="checkbox" name="alertSound" /> Play a short sound too</label>
+        <div class="pair"><button type="button" class="secondary small" id="allowNotify">Allow notifications</button><button type="button" class="ghost small" id="testAlert">Test alert</button><span class="hint" id="notifyState"></span></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Data and keys</legend>
+        <p class="hint" id="keysWhere"></p>
+        <div class="pair">
+          <button type="button" class="secondary small" id="exportData">Export data</button>
+          <label class="secondary small filebtn">Import data <input type="file" id="importData" accept=".json,application/json" hidden /></label>
+          <span class="hint">Board, dedup history, pacing, logs and settings. API keys are never in the file.</span>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pacing (per rolling hour)</legend>
+        <table class="pace">
+          <thead><tr><th>Step</th><th>Cap / hour</th><th>Gap after (seconds)</th></tr></thead>
+          <tbody id="paceRows"></tbody>
+        </table>
+        <label class="inline"><input type="checkbox" name="warmup" /> Account warmup (lower join / send limits for the first 6 days this app runs on the account)</label>
+        <p class="hint" id="warmupInfo"></p>
+        <div class="pair"><button type="button" class="secondary small" id="clearJoin">Clear join timer</button><span class="hint" id="clearJoinOut">Use only if a join was counted that didn't really happen.</span></div>
+        <div class="cols">
+          <label>Max steps per target <input type="number" name="maxSteps" min="5" max="60" /></label>
+          <label>Pause between actions (s) <span class="pair"><input type="number" name="navMin" min="1" step="0.5" /> – <input type="number" name="navMax" min="1" step="0.5" /></span></label>
+          <label>Pause right before a send (s) <span class="pair"><input type="number" name="sendMin" min="3" step="1" /> – <input type="number" name="sendMax" min="3" step="1" /></span></label>
+        </div>
+      </fieldset>
+
+      <div class="dlg-foot">
+        <button class="ghost small danger" id="resetAll" type="button">Reset simulator data</button>
+        <button class="ghost small danger" id="resetLive" type="button" title="Empty the real account's board, dedup history, log and warmup. Settings and keys are kept.">Reset live account data</button>
+        <div class="spacer"></div>
+        <button class="run" value="save" id="saveSettings">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="stats" class="statsdlg">
+    <form method="dialog">
+      <div class="dlg-head"><h2>Stats · what gets replies</h2><button class="ghost small" value="close">Close</button></div>
+      <div id="statsBody"></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
