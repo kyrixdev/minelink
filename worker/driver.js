@@ -223,7 +223,9 @@ function pageStaff() {
     const u = el.querySelector('[class*="username"], [class*="name_"]');
     const name = (u ? u.innerText : el.innerText.split('\n')[0]).replace(/\s+/g, ' ').trim();
     if (!name || out.some((x) => x.name === name)) continue;
-    const owner = !!el.querySelector('[aria-label="Server Owner"], [aria-label*="server owner" i]');
+    // The crown: Discord labels it "Server Owner" (aria-label, or a tooltip title), or names its class ownerIcon.
+    const owner = !!el.querySelector('[aria-label*="server owner" i], [title*="server owner" i], [class*="ownerIcon"], [class*="crown" i]')
+      || [...el.querySelectorAll('svg title')].some((x) => /owner/i.test(x.textContent || ''));
     const bot = !!el.querySelector('[class*="botTag"]') || /\bBOT$|\bAPP$/.test(el.innerText.trim());
     out.push({ name: name.slice(0, 64), role: role.slice(0, 40), owner, bot });
     if (out.length >= 60) break;

@@ -95,7 +95,7 @@ try {
   fs.rmSync(d.sendsFile, { force: true }); // fresh hourly cap for this part
   await d.openChannel({ guildId: '111', channelId: '222' });
   const staff = await d.staff();
-  check('member list read with roles, owner crown and bot tag', staff.some((m) => m.name === 'Thorne' && m.owner && m.role === 'Owner') && staff.some((m) => m.name === 'HelperBot' && m.bot) && staff.some((m) => m.name === 'Kiri' && m.role === 'Online'), JSON.stringify(staff));
+  check('member list read: owner crown found under plain Online, bot tagged', staff.some((m) => m.name === 'Thorne' && m.owner && m.role === 'Online') && staff.some((m) => m.name === 'HelperBot' && m.bot) && staff.some((m) => m.name === 'Kiri' && m.role === 'Online'), JSON.stringify(staff));
   const els2 = (await d.elements()).map((e) => e.label);
   check('member list still hidden from the model', !els2.some((l) => /Thorne|HelperBot/.test(l)), JSON.stringify(els2));
   await d.page.goto('https://discord.com/channels/@me/555');

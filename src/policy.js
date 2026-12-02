@@ -6,9 +6,9 @@ export const NO_DM_RE = /(do ?n[o']?t|never|no)\s+(?:\w+\s+){0,2}(?:dm|dms|d\.m\
 // Who to contact when a server has no contact channel, best first.
 export const STAFF_ROLE_RE = [
   /partner(?:ship)?s?\s*(?:manager|lead|team|staff)|alianzas?|parcerias?/i,
-  /owner|founder|co-?owner|due[ñn]o|propri[ée]taire|dono/i,
-  /manager|director|ceo|head/i,
-  /admin/i,
+  /\bowner\b|founder|co-?owner|due[ñn]o|propri[ée]taire|dono/i,
+  /manager|director|\bceo\b|head\b/i,
+  /\badmin/i,
 ];
 export const CONTACT_CHANNEL_RE = /(partner|contact|business|admin|staff|advert|promo|collab|ticket|support|inquir|alianz|alian[çc]a|partenai|socio)/i;
 

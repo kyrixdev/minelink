@@ -22,9 +22,8 @@ function serverPage(channelId) {
       : `<div>You do not have permission to send messages in this channel.</div>`}
   </main>
   <aside aria-label="Members" class="membersWrap_q"><div aria-label="Members" role="list">
-    <h3 class="membersGroup_a">Owner — 1</h3>
-    <div role="listitem" class="member_a" style="padding:8px"><span class="username_b">Thorne</span> <svg aria-label="Server Owner" width="10" height="10"></svg></div>
-    <h3 class="membersGroup_a">Online — 2</h3>
+    <h3 class="membersGroup_a">Online — 3</h3>
+    <div role="listitem" class="member_a" style="padding:8px"><span class="username_b">Thorne</span> <svg class="ownerIcon_k" width="10" height="10"></svg></div>
     <div role="listitem" aria-label="Kiri, Online" class="member_a" style="padding:8px"><span class="username_b">Kiri</span></div>
     <div role="listitem" class="member_a" style="padding:8px"><span class="username_b">HelperBot</span> <span class="botTag_c">BOT</span></div>
   </div></aside>

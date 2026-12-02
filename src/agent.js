@@ -48,11 +48,26 @@ const parseHM = (v) => { const m = String(v || '').match(/^(\d{1,2}):(\d{2})$/);
 
 /** The member to DM when a server has no contact channel: the owner, else the best staff role. */
 export function pickContact(list) {
-  const people = (list || []).filter((x) => x && x.name && !x.bot && !/^(online|offline)$/i.test(x.role || ''));
-  const owner = people.find((x) => x.owner);
+  const humans = (list || []).filter((x) => x && x.name && !x.bot);
+  // The crown wins wherever the owner is listed: on a server with no hoisted roles the owner
+  // sits under plain "Online" / "Offline" like everyone else.
+  const owner = humans.find((x) => x.owner);
+  const people = humans.filter((x) => !/^(online|offline)$/i.test(x.role || ''));
   if (owner) return { ...owner, role: 'Owner' };
   for (const re of STAFF_ROLE_RE) { const hit = people.find((x) => re.test(x.role || '')); if (hit) return hit; }
   return null;
+}
+
+/**
+ * A model that skips "because there is no partnership channel" means no_channel. A skip
+ * because the rules forbid ads or partnerships does not count, and the DM step re-checks
+ * the rules it read itself anyway.
+ */
+export function saysNoChannel(reason) {
+  const r = String(reason || '');
+  if (/rule|forbid|not allowed|prohibit|do(?:es)? not accept|don'?t accept|not accepting|no (?:advertising|ads|self.?promo|partnerships?\b)/i.test(r)) return false;
+  return /\b(no|not? find|couldn'?t find|could not find|without|lacks?|missing|none)\b[^.]{0,50}\b(partner\w*|contact|staff|business|collab\w*|advert\w*|ticket)\b[^.]{0,30}\bchannels?\b/i.test(r)
+    || /\bno (suitable |relevant |appropriate )?(contact |partnership |partner )?channel/i.test(r);
 }
 
 /** Kind of place a message went, for the stats. */
@@ -492,7 +507,7 @@ export class Agent {
         rt.memory.push(`#${t.steps} draft in #${view.channel.name}`);
         return this.onDraft(t, action, view, signal);
       case 'done':
-        if (action.outcome === 'no_channel') return this.proposeDm(t, action.reason || action.thought, signal);
+        if (action.outcome === 'no_channel' || (action.outcome === 'skipped' && saysNoChannel(action.reason || action.thought))) return this.proposeDm(t, action.reason || action.thought, signal);
         this.finish(t, action.outcome, action.reason || action.thought);
         return this.emit();
       case 'noop':
@@ -500,13 +515,17 @@ export class Agent {
         return this.halt(`Model paused: ${action.reason}`);
     }
     if (kind && !/refused|did not move|already at/i.test(result)) this.pacer.record(kind);
+    // An accept click on the invite page is remembered until the server opens: on real
+    // Discord the page often loads for a few seconds first, and the next step lands there.
+    if (action.action === 'click' && fromInvite && box?.kind === 'button' && !/refused/i.test(result)
+      && !/go to|open server|already|view server|continue to discord/i.test(box.label || '')) rt.acceptClicked = true;
 
     const after = await d.view();
     this.view = after;
     if (after.screen === 'server') {
       if (t.status === 'joining') {
         t.status = 'scanning'; t.joined = true; t.joinedAt = Date.now();
-        const accepted = action.action === 'click' && fromInvite && !/go to|open server|already|view server/i.test(box?.label || '');
+        const accepted = !!rt.acceptClicked;
         if (accepted) { this.pacer.record('join'); this.log(t, 'join', `Joined ${after.serverName || t.label} (counts as a join)`); }
         else this.log(t, 'join', `Already a member of ${after.serverName || t.label}: no join used`);
       }
