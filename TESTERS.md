@@ -33,6 +33,10 @@ Double-click **`Rehearsal (fake Discord).cmd`**. A real browser opens, but every
 
 Double-click **`Start MineLink.cmd`**, log into Discord yourself in the browser that opens, fill in **Settings → Knowledge base** with your own server's details (the defaults are an example), add your own API key, add invites and press Start.
 
+**Worker token: nothing to copy.** The launchers (`Start MineLink.cmd` and `Rehearsal (fake Discord).cmd`) open a console that is already paired with the worker. You only need the token if you start the worker another way (for example `npm start` in the `worker` folder) and open http://localhost:5173 yourself: then copy the token the worker window prints into **Settings → Hands → Worker token** and press **Test connection**.
+
+**Best way to test live: pair up.** Two testers each make a small test server and add each other's invite links. One server with a `#partnerships` channel tests the normal path; one with no contact channel at all tests the direct message to the owner (the agent can't DM its own account, so the owner must be the other person). Replying from the other account tests reply tracking, reply drafts and deal stages.
+
 ## The feedback we want
 
 Write it however you like, a message or a document. Screenshots help. These questions are a guide:
